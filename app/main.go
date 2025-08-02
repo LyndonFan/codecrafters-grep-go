@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strconv"
-	"unicode/utf8"
 )
 
 // Ensures gofmt doesn't remove the "bytes" import above (feel free to remove this!)
@@ -38,23 +36,4 @@ func main() {
 	}
 
 	// default exit code is 0 which means success
-}
-
-func matchLine(line []byte, pattern string) (bool, error) {
-	if utf8.RuneCountInString(pattern) != 1 && pattern != "\\d" {
-		return false, fmt.Errorf("unsupported pattern: %q", pattern)
-	}
-
-	var ok bool
-
-	// Uncomment this to pass the first stage
-	if pattern == "\\d" {
-		for i := range 10 {
-			ok = ok || bytes.ContainsAny(line, strconv.Itoa(i))
-		}
-	} else {
-		ok = bytes.ContainsAny(line, pattern)
-	}
-
-	return ok, nil
 }
