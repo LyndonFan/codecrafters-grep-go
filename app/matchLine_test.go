@@ -66,3 +66,17 @@ func TestWordClass(t *testing.T) {
 	tcs := passesFailsToTestCases("\\w", passes, fails)
 	runTestCases(t, tcs)
 }
+
+func TestPositiveWordGroupByCharacter(t *testing.T) {
+	passes := []string{"a", "b", "f", "foobar", "meow said the cat"}
+	fails := []string{"", "c", "d", "e", "234"}
+	tcs := passesFailsToTestCases("[abf]", passes, fails)
+	runTestCases(t, tcs)
+}
+
+func TestPositiveWordGroupByRange(t *testing.T) {
+	passes := []string{"b", "c", "f", "foobar", "meow said the cat"}
+	fails := []string{"", "a", "g", "gaga gogo"}
+	tcs := passesFailsToTestCases("[b-f]", passes, fails)
+	runTestCases(t, tcs)
+}
