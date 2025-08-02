@@ -1,0 +1,68 @@
+package main
+
+import "testing"
+
+type TestCase struct {
+	Pattern    string
+	Line       string
+	ShouldPass bool
+}
+
+func passesFailsToTestCases(pattern string, passes, fails []string) []TestCase {
+	res := make([]TestCase, len(passes)+len(fails))
+	for i, p := range passes {
+		res[i] = TestCase{pattern, p, true}
+	}
+	for i, f := range fails {
+		res[i+len(passes)] = TestCase{pattern, f, false}
+	}
+	return res
+}
+
+func runTestCases(t *testing.T, testCases []TestCase) {
+	for i, tc := range testCases {
+		ok, err := matchLine([]byte(tc.Line), tc.Pattern)
+		if err != nil {
+			t.Errorf("test case %02d errored: ((pattern \"%s\") (line \"%s\") (error %v))", i, tc.Line, tc.Pattern, err)
+		}
+		if ok != tc.ShouldPass {
+			t.Errorf(
+				"test case %02d failed: ((pattern \"%s\") (line \"%s\") (expected %v) (actual %v))",
+				i,
+				tc.Pattern,
+				tc.Line,
+				tc.ShouldPass,
+				ok,
+			)
+		}
+	}
+}
+
+func TestDigit(t *testing.T) {
+	tcs := make([]TestCase, 11)
+	for i := range 10 {
+		tcs[i] = TestCase{"\\d", string([]byte{byte('0' + i)}), true}
+	}
+	tcs[10] = TestCase{"\\d", "-", false}
+	runTestCases(t, tcs)
+}
+
+func TestLiteral(t *testing.T) {
+	tcs := []TestCase{
+		{"a", "apple", true},
+		{"b", "cobalt", true},
+		{"0", "234567890", true},
+		{",", "hello, again", true},
+		{" ", "mashedtogether", false},
+		{"d", "no chance", false},
+		{" ", "", false},
+	}
+	runTestCases(t, tcs)
+}
+
+func TestWordClass(t *testing.T) {
+	passes := []string{"1", "f", "A", "_", "%^&*(0)", "@#$r%^&", "   A   ", "@#$_#$%"}
+	fails := []string{"", "-", "+!@#$%^^&*"}
+	tcs := passesFailsToTestCases("\\w", passes, fails)
+	runTestCases(t, tcs)
+}
