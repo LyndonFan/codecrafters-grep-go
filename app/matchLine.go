@@ -13,25 +13,20 @@ func matchLine(line []byte, pattern string) (bool, error) {
 }
 
 func matchLineChar(line []byte, pattern string) (bool, error) {
+	var checkFunc func(rune) bool
 	switch pattern {
 	case "\\d":
-		for _, b := range line {
-			if unicode.IsDigit(rune(b)) {
-				return true, nil
-			}
-		}
-		return false, nil
+		checkFunc = unicode.IsDigit
 	case "\\w":
-		for _, b := range line {
-			if unicode.IsDigit(rune(b)) || unicode.IsLetter(rune(b)) || b == '_' {
-				return true, nil
-			}
+		checkFunc = func(r rune) bool {
+			return r == '_' || unicode.IsDigit(r) || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
 		}
-		return false, nil
 	default:
 		if utf8.RuneCountInString(pattern) != 1 {
 			return false, fmt.Errorf("unsupported pattern: %q", pattern)
 		}
 		return bytes.ContainsAny(line, pattern), nil
 	}
+	return bytes.ContainsFunc(line, checkFunc), nil
+
 }
