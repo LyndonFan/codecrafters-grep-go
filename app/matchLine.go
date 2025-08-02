@@ -13,20 +13,67 @@ func matchLine(line []byte, pattern string) (bool, error) {
 }
 
 func matchLineChar(line []byte, pattern string) (bool, error) {
-	var checkFunc func(rune) bool
 	switch pattern {
 	case "\\d":
-		checkFunc = unicode.IsDigit
+		return bytes.ContainsFunc(line, unicode.IsDigit), nil
 	case "\\w":
-		checkFunc = func(r rune) bool {
+		checkFunc := func(r rune) bool {
 			return r == '_' || unicode.IsDigit(r) || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
 		}
+		return bytes.ContainsFunc(line, checkFunc), nil
+	case "":
+		return false, fmt.Errorf("expected pattern, got empty string")
 	default:
-		if utf8.RuneCountInString(pattern) != 1 {
+		fmt.Println(pattern)
+		if utf8.RuneCountInString(pattern) == 1 {
+			return bytes.ContainsAny(line, pattern), nil
+		}
+		if !(pattern[0] == '[' && pattern[len(pattern)-1] == ']') {
 			return false, fmt.Errorf("unsupported pattern: %q", pattern)
 		}
-		return bytes.ContainsAny(line, pattern), nil
+		acceptedChars := make([][]rune, 0, len(pattern)-2)
+		negated := pattern[1] == '^'
+		start := 1
+		if negated {
+			start++
+		}
+		curr := []rune{}
+		for i := start; i < len(pattern)-1; i++ {
+			switch pattern[i] {
+			case '\\':
+				i++
+				if i >= len(pattern)-1 {
+					return false, fmt.Errorf("nothing to escape at last backslash of %s", pattern)
+				}
+			case '-':
+				if len(curr) > 0 {
+					return false, fmt.Errorf("\"-\" at index %d is followed by another \"-\"", i-1)
+				}
+				curr = acceptedChars[len(acceptedChars)-1]
+				acceptedChars = acceptedChars[:len(acceptedChars)-1]
+			default:
+				curr = append(curr, rune(pattern[i]))
+				acceptedChars = append(acceptedChars, curr)
+				curr = []rune{} // new slice instead of just trimming
+			}
+		}
+		if len(curr) > 0 {
+			return false, fmt.Errorf("\"-\" at index %d is not followed by a character", len(pattern)-2)
+		}
+		fmt.Println(acceptedChars)
+		checkFunc := func(r rune) bool {
+			for _, cs := range acceptedChars {
+				if len(cs) == 1 && cs[0] == r {
+					return !negated
+				} else if len(cs) == 2 {
+					if cs[0] <= r && r <= cs[1] {
+						return !negated
+					}
+				}
+			}
+			return negated
+		}
+		return bytes.ContainsFunc(line, checkFunc), nil
 	}
-	return bytes.ContainsFunc(line, checkFunc), nil
 
 }
