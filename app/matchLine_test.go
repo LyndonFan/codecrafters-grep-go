@@ -80,3 +80,17 @@ func TestPositiveWordGroupByRange(t *testing.T) {
 	tcs := passesFailsToTestCases("[b-f]", passes, fails)
 	runTestCases(t, tcs)
 }
+
+func TestNegativeWordGroupByCharacter(t *testing.T) {
+	passes := []string{"a", "g", " ", "beds"}
+	fails := []string{"", "b", "d", "e", "bedbed"}
+	tcs := passesFailsToTestCases("[^bde]", passes, fails)
+	runTestCases(t, tcs)
+}
+
+func TestNegativeWordGroupByRange(t *testing.T) {
+	passes := []string{"a", "g", " ", "beds"}
+	fails := []string{"", "b", "d", "e", "bedbed"}
+	tcs := passesFailsToTestCases("[^b-f]", passes, fails)
+	runTestCases(t, tcs)
+}
