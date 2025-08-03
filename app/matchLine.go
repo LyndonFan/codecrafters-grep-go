@@ -9,8 +9,23 @@ import (
 
 func matchLine(line []byte, pattern string) (bool, error) {
 	// todo: make this better for later
+	patterns, err := splitPattern(pattern)
+	if err != nil {
+		return false, err
+	}
+	fmt.Println(patterns)
 	return matchLineChar(line, pattern)
 }
+
+// func tryMatchPatterns(line []byte, patterns []string) (bool, int, error) {
+// 	// currently only works in each pat in pattern matches 1 char
+// 	if len(line) < len(patterns) {
+// 		return false, 0, nil
+// 	}
+// 	for i, p := range patterns {
+// 		if
+// 	}
+// }
 
 func matchLineChar(line []byte, pattern string) (bool, error) {
 	switch pattern {
@@ -76,4 +91,31 @@ func matchLineChar(line []byte, pattern string) (bool, error) {
 		return bytes.ContainsFunc(line, checkFunc), nil
 	}
 
+}
+
+func splitPattern(pattern string) ([]string, error) {
+	parts := make([]string, 0, len(pattern))
+	for i := 0; i < len(pattern); i++ {
+		switch pattern[i] {
+		case '\\':
+			if i == len(pattern)-1 {
+				return nil, fmt.Errorf("unmatched escape backslash at index %d", i)
+			}
+			parts = append(parts, pattern[i:i+2])
+			i++
+		case '[':
+			nxt := i + 1
+			for nxt < len(pattern) && pattern[nxt] != ']' {
+				nxt++
+			}
+			if nxt == len(pattern) {
+				return nil, fmt.Errorf("unmatched '[' at index %d", i)
+			}
+			parts = append(parts, pattern[i:nxt+1])
+			i = nxt
+		default:
+			parts = append(parts, pattern[i:i+1])
+		}
+	}
+	return parts, nil
 }
