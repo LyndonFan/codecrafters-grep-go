@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"unicode"
 )
 
@@ -10,16 +11,16 @@ type CharPattern struct {
 	CheckFunc func(byte) bool
 }
 
-validEscapes []byte = []byte(".*+?()[]{}\\^$")
+var validEscapes []byte = []byte(".*+?()[]{}\\^$")
 
-var createLiteralCharPattern(r rune, escaped bool) *CharPattern {
-	repr := string([]rune{r})
+func createLiteralCharPattern(inputByte byte, escaped bool) *CharPattern {
+	repr := string([]byte{inputByte})
 	if escaped {
 		repr = "\\" + repr
 	}
 	return &CharPattern{
 		repr,
-		func (b byte) bool {return rune(b) == r},
+		func(b byte) bool { return b == inputByte },
 	}
 }
 
@@ -86,17 +87,20 @@ func createWordClassPattern(pattern string) (*CharPattern, error) {
 	return &CharPattern{pattern, checkFunc}, nil
 }
 
-_whitespace_pattern, _ := createWordClassPattern("[\f\n\r\t\v\u0020\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]")
-
-var WHITESPACE_PATTERN CharPattern = CharPattern {
-	"\\s",
-	_whitespace_pattern.CheckFunc,
+func whiteSpacePattern() CharPattern {
+	_whitespace_pattern, _ := createWordClassPattern("[\f\n\r\t\v\u0020\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]")
+	return CharPattern{
+		"\\s",
+		_whitespace_pattern.CheckFunc,
+	}
 }
+
+var WHITESPACE_PATTERN CharPattern = whiteSpacePattern()
 
 func createAnti(pat CharPattern) CharPattern {
 	return CharPattern{
-		unicode.ToUpperCase(pat.Rep),
-		func (b byte) bool {return !pat.CheckFunc(b)}
+		strings.ToUpper(pat.Repr),
+		func(b byte) bool { return !pat.CheckFunc(b) },
 	}
 }
 
@@ -104,7 +108,7 @@ var ANTI_DIGIT_PATTERN CharPattern = createAnti(DIGIT_PATTERN)
 var ANTI_ALPHANUMERIC_PATTERN CharPattern = createAnti(ALPHANUMERIC_PATTERN)
 var ANTI_WHITESPACE_PATTERN CharPattern = createAnti(WHITESPACE_PATTERN)
 
-var DEFINED_CHARACTER_CLASS_PATTERNS map[rune]CharPattern = map[rune]CharPattern{
+var DEFINED_CHARACTER_CLASS_PATTERNS map[byte]CharPattern = map[byte]CharPattern{
 	'd': DIGIT_PATTERN,
 	'D': ANTI_DIGIT_PATTERN,
 	'w': ALPHANUMERIC_PATTERN,

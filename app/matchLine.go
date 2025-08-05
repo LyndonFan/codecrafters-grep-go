@@ -3,29 +3,44 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"unicode"
 	"unicode/utf8"
 )
 
 func matchLine(line []byte, pattern string) (bool, error) {
 	// todo: make this better for later
-	patterns, err := splitPattern(pattern)
+	patterns, err := createCharPatternsFromString(pattern)
 	if err != nil {
 		return false, err
 	}
 	fmt.Println(patterns)
-	return matchLineChar(line, pattern)
+	ok, _, err := tryMatchPatterns(line, patterns)
+	// return matchLineChar(line, pattern)
+	return ok, err
 }
 
-// func tryMatchPatterns(line []byte, patterns []string) (bool, int, error) {
-// 	// currently only works in each pat in pattern matches 1 char
-// 	if len(line) < len(patterns) {
-// 		return false, 0, nil
-// 	}
-// 	for i, p := range patterns {
-// 		if
-// 	}
-// }
+func tryMatchPatterns(line []byte, patterns []*CharPattern) (bool, []int, error) {
+	// currently only works in each pat in pattern matches 1 char
+	if len(line) < len(patterns) {
+		return false, nil, nil
+	}
+	for start := range len(line) {
+		idx := start
+		numMatched := 0
+		for i := 0; idx < len(line) && i < len(patterns); i++ {
+			if !patterns[i].CheckFunc(line[idx]) {
+				break
+			}
+			idx++
+			numMatched++
+		}
+		if numMatched == len(patterns) {
+			return true, []int{start, idx}, nil
+		}
+	}
+	return false, nil, nil
+}
 
 func matchLineChar(line []byte, pattern string) (bool, error) {
 	switch pattern {
@@ -103,10 +118,10 @@ func createCharPatternsFromString(pattern string) ([]*CharPattern, error) {
 			}
 			if pat, exists := DEFINED_CHARACTER_CLASS_PATTERNS[pattern[i+1]]; exists {
 				parts = append(parts, &pat)
-			} else if bytes.ContainsRune(validEscapes, pattern[i]) {
+			} else if slices.Contains(validEscapes, pattern[i]) {
 				parts = append(parts, createLiteralCharPattern(pattern[i], true))
 			} else {
-				return nil, fmt.Errorf("unrecognised escape at index %d: \\%s", i+1, pattern[i+1])
+				return nil, fmt.Errorf("unrecognised escape at index %d: \\%s", i+1, pattern[i+1:i+2])
 			}
 			i++
 		case '[':
@@ -117,8 +132,11 @@ func createCharPatternsFromString(pattern string) ([]*CharPattern, error) {
 			if nxt == len(pattern) {
 				return nil, fmt.Errorf("unmatched '[' at index %d", i)
 			}
-			pat, err := create
-			parts = append(parts, pattern[i:nxt+1])
+			pat, err := createWordClassPattern(pattern[i : nxt+1])
+			if err != nil {
+				return nil, err
+			}
+			parts = append(parts, pat)
 			i = nxt
 		default:
 			parts = append(parts, createLiteralCharPattern(pattern[i], false))
