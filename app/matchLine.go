@@ -14,9 +14,7 @@ func matchLine(line []byte, pattern string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	fmt.Println(patterns)
 	ok, _, err := tryMatchPatterns(line, patterns)
-	// return matchLineChar(line, pattern)
 	return ok, err
 }
 
