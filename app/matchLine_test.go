@@ -94,3 +94,30 @@ func TestNegativeWordGroupByRange(t *testing.T) {
 	tcs := passesFailsToTestCases("[^b-f]", passes, fails)
 	runTestCases(t, tcs)
 }
+
+func TestCombinedPattern(t *testing.T) {
+	passes := []string{"12 34", "19	s4", "foobar15 q4", "99foo14 54100"}
+	fails := []string{"", "1234", "22 34", "1a 34", "12?34", "12 -4", "12 39"}
+	tcs := passesFailsToTestCases("1\\d\\s\\w4", passes, fails)
+	runTestCases(t, tcs)
+}
+
+func TestHeadAnchor(t *testing.T) {
+	tcs := []TestCase{
+		{"^", "", true},
+		{"^a", "a", true},
+		{"^a", "ba", false},
+		{"^abc", "ababc", false},
+	}
+	runTestCases(t, tcs)
+}
+
+func TestTailAnchor(t *testing.T) {
+	tcs := []TestCase{
+		{"$", "", true},
+		{"a$", "a", true},
+		{"a$", "ab", false},
+		{"abc$", "abcab", false},
+	}
+	runTestCases(t, tcs)
+}
