@@ -121,3 +121,13 @@ func TestTailAnchor(t *testing.T) {
 	}
 	runTestCases(t, tcs)
 }
+
+func TestPlusPattern(t *testing.T) {
+	tcs := []TestCase{
+		{"ba+h", "baaah", true},
+		{"^fo+$", "fo", true},
+		{"^fo+$", "foo", true},
+		{"^fo+$", "fool", false},
+	}
+	runTestCases(t, tcs)
+}

@@ -1,5 +1,20 @@
 package main
 
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
+
+func mapToList(mp map[int]bool) []int {
+	res := make([]int, 0, len(mp))
+	for v, _ := range mp {
+		res = append(res, v)
+	}
+	sort.Ints(res)
+	return res
+}
+
 type Pattern struct {
 	Repr      string
 	Children  []*Pattern
@@ -39,4 +54,61 @@ var END_ANCHOR_PATTERN Pattern = Pattern{
 		}
 		return nil
 	},
+}
+
+func concatPatterns(pats []*Pattern) *Pattern {
+	newCheckFunc := func(line []byte, i int) []int {
+		resVals := map[int]bool{i: true}
+		for _, p := range pats {
+			newVals := make(map[int]bool)
+			for u, _ := range resVals {
+				for _, v := range p.CheckFunc(line, u) {
+					newVals[v] = true
+				}
+			}
+			resVals = newVals
+		}
+		return mapToList(resVals)
+	}
+	reprs := make([]string, len(pats))
+	for i, p := range pats {
+		reprs[i] = p.Repr
+	}
+	return &Pattern{
+		Repr:      strings.Join(reprs, ""),
+		Children:  pats,
+		CheckFunc: newCheckFunc,
+	}
+}
+
+func plusPattern(pat *Pattern) *Pattern {
+	newCheckFunc := func(line []byte, i int) []int {
+		resVals := make(map[int]bool)
+		currVals := make(map[int]bool)
+		for _, v := range pat.CheckFunc(line, i) {
+			currVals[v] = true
+		}
+		for i := 2; len(currVals) > 0; i++ {
+			newVals := make(map[int]bool)
+			for u, _ := range currVals {
+				if resVals[u] {
+					continue
+				}
+				resVals[u] = true
+				for _, v := range pat.CheckFunc(line, u) {
+					newVals[v] = true
+				}
+			}
+			currVals = newVals
+		}
+		res := mapToList(resVals)
+		fmt.Println("(res", res, ")")
+		return res
+	}
+
+	return &Pattern{
+		Repr:      pat.Repr + "+",
+		Children:  []*Pattern{pat},
+		CheckFunc: newCheckFunc,
+	}
 }

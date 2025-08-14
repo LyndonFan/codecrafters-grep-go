@@ -6,35 +6,25 @@ import (
 )
 
 func matchLine(line []byte, pattern string) (bool, error) {
-	// todo: make this better for later
-	patterns, err := createPatternsFromString(pattern)
+	patterns, err := createPatternFromString(pattern)
 	if err != nil {
 		return false, err
 	}
-	ok, _, err := tryMatchPatterns(line, patterns)
+	ok, _, err := tryMatchPattern(line, patterns)
 	return ok, err
 }
 
-func tryMatchPatterns(line []byte, patterns []*Pattern) (bool, []int, error) {
+func tryMatchPattern(line []byte, pattern *Pattern) (bool, []int, error) {
 	for start := range len(line) + 1 {
-		idx := start
-		numMatched := 0
-		for i := 0; idx <= len(line) && i < len(patterns); i++ {
-			js := patterns[i].CheckFunc(line, idx)
-			if len(js) == 0 {
-				break
-			}
-			idx = js[0]
-			numMatched++
-		}
-		if numMatched == len(patterns) {
-			return true, []int{start, idx}, nil
+		possibleEnds := pattern.CheckFunc(line, start)
+		if len(possibleEnds) > 0 {
+			return true, []int{start, possibleEnds[0]}, nil
 		}
 	}
 	return false, nil, nil
 }
 
-func createPatternsFromString(input string) ([]*Pattern, error) {
+func createPatternFromString(input string) (*Pattern, error) {
 	parts := make([]*Pattern, 0, len(input))
 	for i := 0; i < len(input); i++ {
 		switch input[i] {
@@ -54,6 +44,11 @@ func createPatternsFromString(input string) ([]*Pattern, error) {
 			parts = append(parts, &HEAD_ANCHOR_PATTERN)
 		case '$':
 			parts = append(parts, &END_ANCHOR_PATTERN)
+		case '+':
+			if len(parts) == 0 {
+				return nil, fmt.Errorf("no pattern found before '+'")
+			}
+			parts[len(parts)-1] = plusPattern(parts[len(parts)-1])
 		case '[':
 			nxt := i + 1
 			for nxt < len(input) && input[nxt] != ']' {
@@ -72,5 +67,5 @@ func createPatternsFromString(input string) ([]*Pattern, error) {
 			parts = append(parts, charPatternToPattern(createLiteralCharPattern(input[i], false)))
 		}
 	}
-	return parts, nil
+	return concatPatterns(parts), nil
 }
