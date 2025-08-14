@@ -34,20 +34,20 @@ func tryMatchPatterns(line []byte, patterns []*Pattern) (bool, []int, error) {
 	return false, nil, nil
 }
 
-func createPatternsFromString(pattern string) ([]*Pattern, error) {
-	parts := make([]*Pattern, 0, len(pattern))
-	for i := 0; i < len(pattern); i++ {
-		switch pattern[i] {
+func createPatternsFromString(input string) ([]*Pattern, error) {
+	parts := make([]*Pattern, 0, len(input))
+	for i := 0; i < len(input); i++ {
+		switch input[i] {
 		case '\\':
-			if i == len(pattern)-1 {
+			if i == len(input)-1 {
 				return nil, fmt.Errorf("unmatched escape backslash at index %d", i)
 			}
-			if pat, exists := DEFINED_CHARACTER_CLASS_PATTERNS[pattern[i+1]]; exists {
+			if pat, exists := DEFINED_CHARACTER_CLASS_PATTERNS[input[i+1]]; exists {
 				parts = append(parts, charPatternToPattern(&pat))
-			} else if slices.Contains(validEscapes, pattern[i]) {
-				parts = append(parts, charPatternToPattern(createLiteralCharPattern(pattern[i], true)))
+			} else if slices.Contains(validEscapes, input[i]) {
+				parts = append(parts, charPatternToPattern(createLiteralCharPattern(input[i], true)))
 			} else {
-				return nil, fmt.Errorf("unrecognised escape at index %d: \\%s", i+1, pattern[i+1:i+2])
+				return nil, fmt.Errorf("unrecognised escape at index %d: \\%s", i+1, input[i+1:i+2])
 			}
 			i++
 		case '^':
@@ -56,47 +56,20 @@ func createPatternsFromString(pattern string) ([]*Pattern, error) {
 			parts = append(parts, &END_ANCHOR_PATTERN)
 		case '[':
 			nxt := i + 1
-			for nxt < len(pattern) && pattern[nxt] != ']' {
+			for nxt < len(input) && input[nxt] != ']' {
 				nxt++
 			}
-			if nxt == len(pattern) {
+			if nxt == len(input) {
 				return nil, fmt.Errorf("unmatched '[' at index %d", i)
 			}
-			pat, err := createWordClassPattern(pattern[i : nxt+1])
+			pat, err := createWordClassPattern(input[i : nxt+1])
 			if err != nil {
 				return nil, err
 			}
 			parts = append(parts, charPatternToPattern(pat))
 			i = nxt
 		default:
-			parts = append(parts, charPatternToPattern(createLiteralCharPattern(pattern[i], false)))
-		}
-	}
-	return parts, nil
-}
-
-func splitPattern(pattern string) ([]string, error) {
-	parts := make([]string, 0, len(pattern))
-	for i := 0; i < len(pattern); i++ {
-		switch pattern[i] {
-		case '\\':
-			if i == len(pattern)-1 {
-				return nil, fmt.Errorf("unmatched escape backslash at index %d", i)
-			}
-			parts = append(parts, pattern[i:i+2])
-			i++
-		case '[':
-			nxt := i + 1
-			for nxt < len(pattern) && pattern[nxt] != ']' {
-				nxt++
-			}
-			if nxt == len(pattern) {
-				return nil, fmt.Errorf("unmatched '[' at index %d", i)
-			}
-			parts = append(parts, pattern[i:nxt+1])
-			i = nxt
-		default:
-			parts = append(parts, pattern[i:i+1])
+			parts = append(parts, charPatternToPattern(createLiteralCharPattern(input[i], false)))
 		}
 	}
 	return parts, nil
