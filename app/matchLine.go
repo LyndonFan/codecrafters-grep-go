@@ -44,11 +44,18 @@ func createPatternFromString(input string) (*Pattern, error) {
 			parts = append(parts, &HEAD_ANCHOR_PATTERN)
 		case '$':
 			parts = append(parts, &END_ANCHOR_PATTERN)
+		case '.':
+			parts = append(parts, &DOT_PATTERN)
 		case '+':
 			if len(parts) == 0 {
 				return nil, fmt.Errorf("no pattern found before '+'")
 			}
 			parts[len(parts)-1] = plusPattern(parts[len(parts)-1])
+		case '?':
+			if len(parts) == 0 {
+				return nil, fmt.Errorf("no pattern found before '?'")
+			}
+			parts[len(parts)-1] = optionalPattern(parts[len(parts)-1])
 		case '[':
 			nxt := i + 1
 			for nxt < len(input) && input[nxt] != ']' {

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"sort"
 	"strings"
 )
@@ -56,6 +55,17 @@ var END_ANCHOR_PATTERN Pattern = Pattern{
 	},
 }
 
+var DOT_PATTERN Pattern = Pattern{
+	Repr:     ".",
+	Children: nil,
+	CheckFunc: func(line []byte, i int) []int {
+		if i == len(line) {
+			return nil
+		}
+		return []int{i + 1}
+	},
+}
+
 func concatPatterns(pats []*Pattern) *Pattern {
 	newCheckFunc := func(line []byte, i int) []int {
 		resVals := map[int]bool{i: true}
@@ -102,12 +112,26 @@ func plusPattern(pat *Pattern) *Pattern {
 			currVals = newVals
 		}
 		res := mapToList(resVals)
-		fmt.Println("(res", res, ")")
 		return res
 	}
 
 	return &Pattern{
 		Repr:      pat.Repr + "+",
+		Children:  []*Pattern{pat},
+		CheckFunc: newCheckFunc,
+	}
+}
+
+func optionalPattern(pat *Pattern) *Pattern {
+	newCheckFunc := func(line []byte, i int) []int {
+		resVals := map[int]bool{i: true}
+		for _, v := range pat.CheckFunc(line, i) {
+			resVals[v] = true
+		}
+		return mapToList(resVals)
+	}
+	return &Pattern{
+		Repr:      pat.Repr + "?",
 		Children:  []*Pattern{pat},
 		CheckFunc: newCheckFunc,
 	}

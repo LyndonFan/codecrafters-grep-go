@@ -131,3 +131,21 @@ func TestPlusPattern(t *testing.T) {
 	}
 	runTestCases(t, tcs)
 }
+
+func TestOptionalPattern(t *testing.T) {
+	tcs := []TestCase{
+		{"a?", "a", true},
+		{"a?", "", true},
+		{"dogs?", "dogs", true},
+		{"dogs?", "dog", true},
+		{"dogs?", "do", false},
+	}
+	runTestCases(t, tcs)
+}
+
+func TestDotPattern(t *testing.T) {
+	passes := []string{"a", "A", "z", "Z", "1", "9", "_", " "}
+	fails := []string{"", "ab"}
+	tcs := passesFailsToTestCases("^.$", passes, fails)
+	runTestCases(t, tcs)
+}
