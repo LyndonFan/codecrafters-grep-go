@@ -66,7 +66,7 @@ var DOT_PATTERN Pattern = Pattern{
 	},
 }
 
-func concatPatterns(pats []*Pattern) *Pattern {
+func concatPatterns(pats []*Pattern, withParen bool) *Pattern {
 	newCheckFunc := func(line []byte, i int) []int {
 		resVals := map[int]bool{i: true}
 		for _, p := range pats {
@@ -84,8 +84,12 @@ func concatPatterns(pats []*Pattern) *Pattern {
 	for i, p := range pats {
 		reprs[i] = p.Repr
 	}
+	newRepr := strings.Join(reprs, "")
+	if withParen {
+		newRepr = "(" + newRepr + ")"
+	}
 	return &Pattern{
-		Repr:      strings.Join(reprs, ""),
+		Repr:      newRepr,
 		Children:  pats,
 		CheckFunc: newCheckFunc,
 	}
@@ -106,7 +110,9 @@ func plusPattern(pat *Pattern) *Pattern {
 				}
 				resVals[u] = true
 				for _, v := range pat.CheckFunc(line, u) {
-					newVals[v] = true
+					if !resVals[v] && !currVals[v] {
+						newVals[v] = true
+					}
 				}
 			}
 			currVals = newVals

@@ -3,14 +3,17 @@ package main
 import (
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 )
 
-func matchLine(line []byte, pattern string) (bool, error) {
-	patterns, err := createPatternFromString(pattern)
+func matchLine(line []byte, input string) (bool, error) {
+	pattern, err := createPatternFromString(input)
 	if err != nil {
 		return false, err
 	}
-	ok, _, err := tryMatchPattern(line, patterns)
+	fmt.Println("pattern", pattern)
+	ok, _, err := tryMatchPattern(line, pattern)
 	return ok, err
 }
 
@@ -26,6 +29,7 @@ func tryMatchPattern(line []byte, pattern *Pattern) (bool, []int, error) {
 
 func createPatternFromString(input string) (*Pattern, error) {
 	parts := make([]*Pattern, 0, len(input))
+	openParenIndices := make([][2]int, 0, len(input)/2)
 	for i := 0; i < len(input); i++ {
 		switch input[i] {
 		case '\\':
@@ -56,12 +60,31 @@ func createPatternFromString(input string) (*Pattern, error) {
 				return nil, fmt.Errorf("no pattern found before '?'")
 			}
 			parts[len(parts)-1] = optionalPattern(parts[len(parts)-1])
+		case '(':
+			openParenIndices = append(openParenIndices, [2]int{i, len(parts)})
+		case ')':
+			if len(openParenIndices) == 0 {
+				return nil, fmt.Errorf("no matching '(' for ')' at index %d", i)
+			}
+			prevPartsIndex := openParenIndices[len(openParenIndices)-1][1]
+			newPat := concatPatterns(parts[prevPartsIndex:], true)
+			fmt.Println("created new pat", newPat.Repr)
+			parts = parts[:prevPartsIndex]
+			if len(parts) == 0 {
+				parts = []*Pattern{newPat}
+			} else {
+				parts = append(parts, newPat)
+			}
+			openParenIndices = openParenIndices[:len(openParenIndices)-1]
 		case '[':
 			nxt := i + 1
 			for nxt < len(input) && input[nxt] != ']' {
+				if input[nxt] == '\\' {
+					nxt++
+				}
 				nxt++
 			}
-			if nxt == len(input) {
+			if nxt >= len(input) {
 				return nil, fmt.Errorf("unmatched '[' at index %d", i)
 			}
 			pat, err := createWordClassPattern(input[i : nxt+1])
@@ -74,5 +97,12 @@ func createPatternFromString(input string) (*Pattern, error) {
 			parts = append(parts, charPatternToPattern(createLiteralCharPattern(input[i], false)))
 		}
 	}
-	return concatPatterns(parts), nil
+	if len(openParenIndices) == 0 {
+		return concatPatterns(parts, false), nil
+	}
+	remainingIndices := make([]string, len(openParenIndices))
+	for i, ps := range openParenIndices {
+		remainingIndices[i] = strconv.Itoa(ps[0])
+	}
+	return nil, fmt.Errorf("unmatched '(' at position(s), %s", strings.Join(remainingIndices, ", "))
 }
