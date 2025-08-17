@@ -149,3 +149,14 @@ func TestDotPattern(t *testing.T) {
 	tcs := passesFailsToTestCases("^.$", passes, fails)
 	runTestCases(t, tcs)
 }
+
+func TestParethesis(t *testing.T) {
+	tcs := []TestCase{
+		{"(ab)c", "abc", true},
+		{"a(b(c)d)e", "abcde", true},
+		{"a(ei)+ou", "aeieiou", true},
+		{"a(e+i)+ou", "aeeieeeiou", true},
+		{"a(e+i)+ou", "aeeiiou", false},
+	}
+	runTestCases(t, tcs)
+}

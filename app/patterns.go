@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"sort"
 	"strings"
 )
@@ -18,6 +19,14 @@ type Pattern struct {
 	Repr      string
 	Children  []*Pattern
 	CheckFunc func([]byte, int) []int // list of indexes j s.t. line[i:j] satisfies pattern
+}
+
+func (p Pattern) FullRepr() string {
+	innerReprs := make([]string, len(p.Children))
+	for i, p := range p.Children {
+		innerReprs[i] = p.FullRepr()
+	}
+	return fmt.Sprintf("{%s %v}", p.Repr, innerReprs)
 }
 
 func charPatternToPattern(charPat *CharPattern) *Pattern {

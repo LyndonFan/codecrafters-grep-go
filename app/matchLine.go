@@ -12,7 +12,6 @@ func matchLine(line []byte, input string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	fmt.Println("pattern", pattern)
 	ok, _, err := tryMatchPattern(line, pattern)
 	return ok, err
 }
@@ -67,14 +66,13 @@ func createPatternFromString(input string) (*Pattern, error) {
 				return nil, fmt.Errorf("no matching '(' for ')' at index %d", i)
 			}
 			prevPartsIndex := openParenIndices[len(openParenIndices)-1][1]
-			newPat := concatPatterns(parts[prevPartsIndex:], true)
-			fmt.Println("created new pat", newPat.Repr)
-			parts = parts[:prevPartsIndex]
-			if len(parts) == 0 {
-				parts = []*Pattern{newPat}
-			} else {
-				parts = append(parts, newPat)
-			}
+			// need to create a new copy, otherwise the "parts" in its checkFunc
+			// will be a pointer to the same location  as where it's placed below
+			// will stack overflow
+			subset := make([]*Pattern, len(parts)-prevPartsIndex)
+			copy(subset, parts[prevPartsIndex:])
+			newPat := concatPatterns(subset, true)
+			parts = append(parts[:prevPartsIndex], newPat)
 			openParenIndices = openParenIndices[:len(openParenIndices)-1]
 		case '[':
 			nxt := i + 1
