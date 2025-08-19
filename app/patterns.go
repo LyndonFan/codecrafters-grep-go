@@ -75,10 +75,16 @@ var DOT_PATTERN Pattern = Pattern{
 	},
 }
 
-func concatPatterns(pats []*Pattern, withParen bool) *Pattern {
+func concatPatterns(patterns []*Pattern, withParen bool) *Pattern {
+	if len(patterns) == 1 {
+		if withParen {
+			patterns[0].Repr = "(" + patterns[0].Repr + ")"
+		}
+		return patterns[0]
+	}
 	newCheckFunc := func(line []byte, i int) []int {
 		resVals := map[int]bool{i: true}
-		for _, p := range pats {
+		for _, p := range patterns {
 			newVals := make(map[int]bool)
 			for u, _ := range resVals {
 				for _, v := range p.CheckFunc(line, u) {
@@ -89,8 +95,8 @@ func concatPatterns(pats []*Pattern, withParen bool) *Pattern {
 		}
 		return mapToList(resVals)
 	}
-	reprs := make([]string, len(pats))
-	for i, p := range pats {
+	reprs := make([]string, len(patterns))
+	for i, p := range patterns {
 		reprs[i] = p.Repr
 	}
 	newRepr := strings.Join(reprs, "")
@@ -99,7 +105,7 @@ func concatPatterns(pats []*Pattern, withParen bool) *Pattern {
 	}
 	return &Pattern{
 		Repr:      newRepr,
-		Children:  pats,
+		Children:  patterns,
 		CheckFunc: newCheckFunc,
 	}
 }
@@ -148,6 +154,37 @@ func optionalPattern(pat *Pattern) *Pattern {
 	return &Pattern{
 		Repr:      pat.Repr + "?",
 		Children:  []*Pattern{pat},
+		CheckFunc: newCheckFunc,
+	}
+}
+
+func concatPatternsWithAlternation(patterns []*Pattern, withParen bool) *Pattern {
+	if len(patterns) == 1 {
+		if withParen {
+			patterns[0].Repr = "(" + patterns[0].Repr + ")"
+		}
+		return patterns[0]
+	}
+	newCheckFunc := func(line []byte, i int) []int {
+		resVals := map[int]bool{}
+		for _, p := range patterns {
+			for _, v := range p.CheckFunc(line, i) {
+				resVals[v] = true
+			}
+		}
+		return mapToList(resVals)
+	}
+	reprs := make([]string, len(patterns))
+	for i, p := range patterns {
+		reprs[i] = p.Repr
+	}
+	newRepr := strings.Join(reprs, "|")
+	if withParen {
+		newRepr = "(" + newRepr + ")"
+	}
+	return &Pattern{
+		Repr:      newRepr,
+		Children:  patterns,
 		CheckFunc: newCheckFunc,
 	}
 }

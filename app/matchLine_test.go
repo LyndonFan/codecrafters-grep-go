@@ -160,3 +160,17 @@ func TestParethesis(t *testing.T) {
 	}
 	runTestCases(t, tcs)
 }
+
+func TestAlternation(t *testing.T) {
+	tcs := []TestCase{
+		{"a|b", "a", true},
+		{"a|b", "b", true},
+		{"a|b", "c", false},
+		{"^(red|gr(a|e)y)$", "red", true},
+		{"^(red|gr(a|e)y)$", "gray", true},
+		{"^(red|gr(a|e)y)$", "grey", true},
+		{"^(red|gr(a|e)y)$", "groy", false},
+		{"^(red|gr(a|e)y)$", "redray", false},
+	}
+	runTestCases(t, tcs)
+}
