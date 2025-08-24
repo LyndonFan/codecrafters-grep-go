@@ -98,7 +98,7 @@ func TestNegativeWordGroupByRange(t *testing.T) {
 func TestCombinedPattern(t *testing.T) {
 	passes := []string{"12 34", "19	s4", "foobar15 q4", "99foo14 54100"}
 	fails := []string{"", "1234", "22 34", "1a 34", "12?34", "12 -4", "12 39"}
-	tcs := passesFailsToTestCases("1\\d\\s\\w4", passes, fails)
+	tcs := passesFailsToTestCases(`1\d\s\w4`, passes, fails)
 	runTestCases(t, tcs)
 }
 
@@ -177,10 +177,14 @@ func TestAlternation(t *testing.T) {
 
 func TestBackReference(t *testing.T) {
 	tcs := []TestCase{
-		{"(foo)\\1", "foofoo", true},
-		{"(foo)(bar)\\2", "foobarbar", true},
-		{"(foo)(bar)\\2", "foobar2", false},
-		{"((a)b\\2)\\1", "__abaaba!", true},
+		{`(\d+)\1`, "1212", true},
+		{`(\d+)\1`, "1234", false},
+		{`(\d+) (\w+) \w+ and \1 \2 \w+`, "3 red squares and 3 red circles", true},
+		{`(\d+) (\w+) \w+ and \1 \2 \w+`, "3 red squares and 4 red circles", false},
+		{`(\d+) (\w+) \w+ and \1 \2 \w+`, "3 red squares and 3 blue circles", false},
+		{`(\d(\d)\2)\1`, "122122", true},
+		{`(\d(\d)\2)\1`, "123123", false},
+		{`(\d(\d)\2)\1`, "122344", false},
 	}
 	runTestCases(t, tcs)
 }
