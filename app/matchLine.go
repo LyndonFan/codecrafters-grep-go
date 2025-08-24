@@ -35,20 +35,41 @@ func createPatternFromString(input string) (*Pattern, error) {
 	parts := make([]*Pattern, 0, len(input))
 	openParenIndices := make([][2]int, 0, len(input)/2)
 	alternationIndices := make([]int, 0, len(input)/2)
+	referencePatterns := []*Pattern{nil}
+	currentReferenceIndices := make([]int, 0, 4)
 	for i := 0; i < len(input); i++ {
 		switch input[i] {
 		case '\\':
 			if i == len(input)-1 {
 				return nil, fmt.Errorf("unmatched escape backslash at index %d", i)
 			}
-			if pat, exists := DEFINED_CHARACTER_CLASS_PATTERNS[input[i+1]]; exists {
+			nxt := input[i+1]
+			if pat, exists := DEFINED_CHARACTER_CLASS_PATTERNS[nxt]; exists {
 				parts = append(parts, charPatternToPattern(&pat))
-			} else if slices.Contains(validEscapes, input[i]) {
-				parts = append(parts, charPatternToPattern(createLiteralCharPattern(input[i], true)))
+				i++
+			} else if slices.Contains(validEscapes, nxt) {
+				parts = append(parts, charPatternToPattern(createLiteralCharPattern(nxt, true)))
+				i++
+			} else if nxt == '0' {
+				return nil, fmt.Errorf("backreference only works for positive integers, not 0")
+			} else if nxt >= '1' && nxt <= '9' {
+				backReferenceIndex := 0
+				for i+1 < len(input) && input[i+1] >= '0' && input[i+1] <= '9' {
+					i++
+					backReferenceIndex = 10*backReferenceIndex + int(input[i]-'0')
+				}
+				if backReferenceIndex >= len(referencePatterns) {
+					return nil, fmt.Errorf("want to use back reference %d but only have %d", backReferenceIndex, len(referencePatterns)-1)
+				}
+				newPat := &Pattern{
+					Repr:      fmt.Sprintf("\\%d", backReferenceIndex),
+					Children:  []*Pattern{referencePatterns[backReferenceIndex]},
+					CheckFunc: referencePatterns[backReferenceIndex].CheckFunc,
+				}
+				parts = append(parts, newPat)
 			} else {
 				return nil, fmt.Errorf("unrecognised escape at index %d: \\%s", i+1, input[i+1:i+2])
 			}
-			i++
 		case '^':
 			parts = append(parts, &HEAD_ANCHOR_PATTERN)
 		case '$':
@@ -67,6 +88,8 @@ func createPatternFromString(input string) (*Pattern, error) {
 			parts[len(parts)-1] = optionalPattern(last(parts))
 		case '(':
 			openParenIndices = append(openParenIndices, [2]int{i, len(parts)})
+			currentReferenceIndices = append(currentReferenceIndices, len(referencePatterns))
+			referencePatterns = append(referencePatterns, nil)
 		case ')':
 			if len(openParenIndices) == 0 {
 				return nil, fmt.Errorf("no matching '(' for ')' at index %d", i)
@@ -94,6 +117,8 @@ func createPatternFromString(input string) (*Pattern, error) {
 			}
 			parts = append(parts[:prevPartsIndex], newPat)
 			openParenIndices = openParenIndices[:len(openParenIndices)-1]
+			referencePatterns[last(currentReferenceIndices)] = newPat
+			currentReferenceIndices = currentReferenceIndices[:len(currentReferenceIndices)-1]
 		case '|':
 			catPatternStartIndex := 0
 			if len(openParenIndices) > 0 {

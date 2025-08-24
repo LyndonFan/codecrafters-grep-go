@@ -174,3 +174,13 @@ func TestAlternation(t *testing.T) {
 	}
 	runTestCases(t, tcs)
 }
+
+func TestBackReference(t *testing.T) {
+	tcs := []TestCase{
+		{"(foo)\\1", "foofoo", true},
+		{"(foo)(bar)\\2", "foobarbar", true},
+		{"(foo)(bar)\\2", "foobar2", false},
+		{"((a)b\\2)\\1", "__abaaba!", true},
+	}
+	runTestCases(t, tcs)
+}
